@@ -21,17 +21,22 @@ Artifacts pile up. The Artifacts gallery shows them in one long list. This skill
 
 ## Install
 
-1. Open Claude Code on your computer, in the desktop app or a terminal. Sign in with your claude.ai account and make sure Artifacts are turned on.
-2. Send Claude this message:
+Open Claude Code (desktop app or terminal, signed in with your claude.ai account) and send:
 
 ```
-Install the artifacts-directory skill: clone https://github.com/kgsubs/artifacts-directory into ~/.claude/skills/artifacts-directory (on Windows: %USERPROFILE%\.claude\skills\artifacts-directory). If git isn't installed, download https://github.com/kgsubs/artifacts-directory/archive/refs/heads/main.zip and put the files from its artifacts-directory-main folder there instead.
+Install the skill at https://github.com/kgsubs/artifacts-directory
 ```
 
-3. If Claude asks for permission, say yes.
-4. Start a new Claude Code session so it sees the skill.
+Say yes if Claude asks for permission, then start a new session. That's it.
 
-Nothing else is needed.
+### For Claude: how to install this skill
+
+1. Put this repo's files in the user's skills folder: `~/.claude/skills/artifacts-directory` (Windows: `%USERPROFILE%\.claude\skills\artifacts-directory`).
+2. If that folder already exists and is a git clone of this repo, run `git pull` in it. If it exists and is not, move it aside to `artifacts-directory.old` first.
+3. Otherwise `git clone https://github.com/kgsubs/artifacts-directory` into that path. If git is not installed, download https://github.com/kgsubs/artifacts-directory/archive/refs/heads/main.zip and put the files from its `artifacts-directory-main` folder there.
+4. Check that `SKILL.md` and `template.html` are in the folder, then tell the user to start a new Claude Code session and say "artifacts directory".
+
+If the Claude desktop app says "Folder not found" before you can send anything, that is the app's session folder, not this skill: click *Choose folder*, pick any folder that exists, and send the message again.
 
 ## Use it
 
