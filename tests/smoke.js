@@ -30,7 +30,7 @@ const titles = (page, sec) => page.$$eval('section', (ss, s) => { const x = ss.f
   ok((await page.title()) === 'Artifacts Directory', 'page title is Artifacts Directory');
   ok((await page.textContent('h1')) === 'Artifacts Directory', 'heading is Artifacts Directory');
   const h = await heads(page);
-  ok(h.length === 5 && /^DEVELOPMENT \(1\)/.test(h[0]) && /^WEBSITE \(1\)/.test(h[3]) && /^UNCATEGORIZED \(1\)/.test(h[4]), 'rows render under uppercase headings with counts: ' + h.join(' | '));
+  ok(h.length === 5 && /^WEBSITE \(1\)/.test(h[0]) && /^DEVELOPMENT \(1\)/.test(h[2]) && /^UNCATEGORIZED \(1\)/.test(h[4]), 'rows render under uppercase headings with counts: ' + h.join(' | '));
   ok((await titles(page, 'UNCATEGORIZED')).join() === 'Odd one', 'row with unknown heading shows under Uncategorized');
 
   // tabs
@@ -93,15 +93,15 @@ const titles = (page, sec) => page.$$eval('section', (ss, s) => { const x = ss.f
   ok((await titles(page, 'SECURITY')).join() === 'Zebra script', 'Move to moves the row');
   ok(await page.evaluate(() => window.__db.items.a3.movedByUser === true && window.__db.items.a3.heading === 'Security'), 'move saved movedByUser and heading');
 
-  // alphabetical order everywhere
-  const alpha = (a) => { const b = a.filter((x) => x.toLowerCase() !== 'uncategorized'); return b.every((x, i) => i === 0 || b[i - 1].toLowerCase() <= x.toLowerCase()) && a[a.length - 1].toLowerCase() === 'uncategorized'; };
+  // order follows the stored order everywhere, Uncategorized last
+  const STORED = 'Website,Marketing,Security,Development,Operations,Uncategorized';
   await page.click('#fbtn');
-  const fm = await page.$$eval('#fmenu button', (a) => a.map((x) => x.textContent).slice(1));
-  ok(alpha(fm), 'filter menu A to Z, Uncategorized last: ' + fm.join(', '));
+  const fm = await page.$$eval('#fmenu button', (x) => x.map((y) => y.textContent).slice(1));
+  ok(fm.join() === STORED, 'filter menu follows stored order: ' + fm.join(', '));
   await page.click('#fbtn');
   await page.click('li:has-text("Site audit") .mv');
-  const mm = await page.$$eval('.mmenu button', (a) => a.map((x) => x.textContent));
-  ok(alpha(mm), 'Move to menu A to Z, Uncategorized last: ' + mm.join(', '));
+  const mm = await page.$$eval('.mmenu button', (x) => x.map((y) => y.textContent));
+  ok(mm.join() === STORED, 'Move to menu follows stored order: ' + mm.join(', '));
   await page.keyboard.press('Escape');
 
   // gear editor
@@ -111,8 +111,10 @@ const titles = (page, sec) => page.$$eval('section', (ss, s) => { const x = ss.f
   await page.fill('#cmnew', 'Research'); await page.click('#cmaddbtn');
   await page.waitForFunction(() => window.__db.settings.categories.names.includes('Research'));
   ok(true, 'add category saved');
-  const cn = await page.$$eval('#cmlist input', (a) => a.map((x) => x.value));
-  ok(cn.includes('Research') && alpha(cn), 'new category slots in alphabetically in the editor: ' + cn.join(', '));
+  const cn = async () => page.$$eval('#cmlist input', (x) => x.map((y) => y.value));
+  ok((await cn()).join() === 'Website,Marketing,Security,Development,Operations,Research,Uncategorized', 'new category added at the end, before Uncategorized: ' + (await cn()).join(', '));
+  ok((await page.$$eval('#cmlist li:last-child .cmh', (x) => x.length)) === 0, 'Uncategorized has no drag handle');
+  ok((await page.$$eval('#cmlist .cmh', (x) => x.length)) === 6, 'every other category has a drag handle');
   await page.fill('#cmnew', 'research'); await page.click('#cmaddbtn');
   ok((await page.textContent('#cmnote')).includes('already exists'), 'duplicate name refused');
   // rename Research -> Studies
@@ -138,6 +140,40 @@ const titles = (page, sec) => page.$$eval('section', (ss, s) => { const x = ss.f
   // rename Uncategorized stays protected
   const ui = (await page.$$eval('#cmlist input', (a) => a.map((x) => x.value))).indexOf('Uncategorized');
   ok(await page.$('#cmlist li:nth-child(' + (ui + 1) + ') .cmb:has-text("Delete")') === null, 'Uncategorized still cannot be deleted');
+  // reorder: keyboard
+  const names = () => page.evaluate(() => window.__db.settings.categories.names.join());
+  const before = (await names()).split(',');
+  const i0 = before.indexOf('Operations');
+  await page.focus('#cmlist li[data-cat="Operations"] .cmh');
+  await page.keyboard.press('Alt+ArrowUp');
+  await page.waitForFunction((o) => window.__db.settings.categories.names.join() !== o, before.join());
+  const after = (await names()).split(',');
+  ok(after.indexOf('Operations') === i0 - 1 && after[after.length - 1] === 'Uncategorized', 'Alt+ArrowUp moves a category up and saves: ' + after.join(', '));
+  ok((await page.textContent('#cmnote')).includes('Moved Operations'), 'move is announced in the status line');
+  ok((await page.evaluate(() => document.activeElement.className)) === 'cmh', 'focus stays on the moved handle');
+  await page.keyboard.press('Alt+ArrowDown');
+  await page.waitForFunction((o) => window.__db.settings.categories.names.join() === o, before.join());
+  ok(true, 'Alt+ArrowDown moves it back');
+  // reorder: drag
+  await page.dragAndDrop('#cmlist li[data-cat="Operations"] .cmh', '#cmlist li[data-cat="Website"]');
+  await page.waitForFunction(() => window.__db.settings.categories.names[0] === 'Operations');
+  ok(true, 'dragging a row onto another moves it there: ' + await names());
+  // sections follow the saved order
+  await page.keyboard.press('Escape');
+  const sh = (await heads(page)).map((x) => x.replace(/ \(\d+\)$/, '').toLowerCase());
+  const exp = (await names()).split(',').map((x) => x.toLowerCase()).filter((x) => sh.includes(x));
+  ok(sh.join() === exp.join(), 'page sections follow the saved order: ' + sh.join(', '));
+  await page.click('#cbtn');
+  // A-Z button
+  ok((await page.getAttribute('#cmsort', 'aria-label')) === 'Sort categories A to Z', 'A-Z button has its label');
+  await page.click('#cmsort');
+  await page.waitForFunction(() => window.__db.settings.categories.names[0] === 'Development');
+  const az = (await names()).split(',');
+  ok(az.slice(0, -1).every((x, i, a) => i === 0 || a[i - 1].toLowerCase() <= x.toLowerCase()) && az[az.length - 1] === 'Uncategorized', 'A-Z button sorts once, Uncategorized last: ' + az.join(', '));
+  await page.fill('#cmnew', 'Aardvark'); await page.click('#cmaddbtn');
+  await page.waitForFunction(() => window.__db.settings.categories.names.includes('Aardvark'));
+  const az2 = (await names()).split(',');
+  ok(az2[az2.length - 2] === 'Aardvark' && az2[az2.length - 1] === 'Uncategorized', 'after A-Z, a new category still goes at the end: ' + az2.join(', '));
   await page.keyboard.press('Escape');
   ok(await page.$eval('#cmodal', (e) => e.hidden), 'Escape closes the modal');
   await page.click('#cbtn'); await page.click('#cmclose');

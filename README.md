@@ -15,8 +15,8 @@ Artifacts pile up. The Artifacts gallery shows them in one long list. This skill
 
 - Tabs: All, Yours, Shared with you
 - Yellow toolbar icons: search, category filter, sort (name or date, both directions, inside each section), show or hide all sections, author filter, and a gear that opens the category editor
-- Sections in capitals with a count, for example DEVELOPMENT (26), with a plus or minus to open or close them. Categories always show A to Z, with Uncategorized last.
-- The category editor: create, rename and delete categories. Uncategorized always exists and cannot be deleted.
+- Sections in capitals with a count, for example DEVELOPMENT (26), with a plus or minus to open or close them. 
+- The category editor (the gear): create, rename and delete categories. Drag a category by its handle, or press Alt and the up or down arrow on it, to put it where you want. The order you set is the order everywhere on the page: sections, filter menu and Move to menu. A small A-Z button sorts them alphabetically once; after that your dragging and new categories change the order as usual. New categories go at the end. Uncategorized always exists, stays last, and cannot be deleted or dragged.
 - Rows you can drag to another category, or move with the Move to menu on each row
 
 ## Install
@@ -88,7 +88,7 @@ npx playwright install chromium
 npm test
 ```
 
-Set `CHROME_PATH` to use a browser you already have. The test opens the page, clicks every toolbar button, and checks search, sort, filters, category order, Move to, the category editor and light and dark themes.
+Set `CHROME_PATH` to use a browser you already have. The test opens the page, clicks every toolbar button, and checks search, sort, filters, category order and reordering, Move to, the category editor and light and dark themes.
 
 ## License
 

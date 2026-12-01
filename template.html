@@ -29,6 +29,11 @@ svg{display:block}
 .cmclose:hover,.cmb:hover{background:var(--pill)}
 .cmb[disabled]{color:var(--muted);cursor:default}
 .cmb[disabled]:hover{background:none}
+.cmh{flex:none;cursor:grab;padding:7px 4px;border-radius:6px;color:var(--muted);display:grid;place-items:center}
+.cmh:hover,.cmh:focus-visible{background:var(--pill);color:var(--fg)}
+li.cmdrag{opacity:.4}
+li.cmover{box-shadow:0 -2px 0 var(--search)}
+.cmsort{padding:4px 7px;font-size:11px;color:var(--muted);letter-spacing:.04em}
 #cmnote{min-height:20px;margin:4px 0 8px;font-size:13px;color:var(--muted)}
 #cmlist{display:flex;flex-direction:column;gap:8px}
 #cmlist li{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
@@ -107,7 +112,7 @@ section.over>h2 .twirl,section.over>ul{background:var(--pill)}
 <div id="msg" role="status" hidden></div>
 <div id="cmodal" role="dialog" aria-modal="true" aria-labelledby="cmtitle" hidden>
 <div class="cmbox">
-<div class="cmhead"><h3 id="cmtitle">Categories</h3><button type="button" class="cmclose" id="cmclose">Close</button></div>
+<div class="cmhead"><h3 id="cmtitle">Categories</h3><span><button type="button" class="cmb cmsort" id="cmsort" aria-label="Sort categories A to Z" title="Sort A to Z">A-Z</button> <button type="button" class="cmclose" id="cmclose">Close</button></span></div>
 <div id="cmnote" role="status"></div>
 <ul id="cmlist"></ul>
 <div class="cmadd"><label for="cmnew" hidden>New category name</label><input id="cmnew" type="text" maxlength="40" placeholder="New category name" autocomplete="off"><button type="button" class="cmb" id="cmaddbtn">Add</button></div>
@@ -116,7 +121,7 @@ section.over>h2 .twirl,section.over>ul{background:var(--pill)}
 </div>
 <script>
 (function(){
-var UNCAT="Uncategorized",HEADS=["Development","Marketing","Operations","Security","Website","Uncategorized"];
+var UNCAT="Uncategorized",HEADS=["Website","Marketing","Security","Development","Operations","Uncategorized"];
 var ICONS={
 "Web page":'<rect x="4" y="8" width="11" height="11" rx="2"/><path d="M9 8V6a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-3"/>',
 "Docs":'<path d="M7 3h7l4 4v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M14 3v4h4M9 12h6M9 16h6"/>',
@@ -237,9 +242,9 @@ function dbRef(){return dbh}
 function applyNames(n,u){setHeads(n,u);if(cat!=="All categories"&&HEADS.indexOf(cat)<0)cat="All categories";closeMove();buildMenu();render()}
 
 var DEFAULT_HEADS=["Website","Marketing","Security","Development","Operations"];
-function setHeads(n,u){UNCAT=(typeof u==="string"&&u.trim())?u.trim():"Uncategorized";var a=n.filter(function(x){return x!==UNCAT});a.sort(function(x,y){return x.localeCompare(y,undefined,{sensitivity:"base"})});a.push(UNCAT);HEADS=a}
+function setHeads(n,u){UNCAT=(typeof u==="string"&&u.trim())?u.trim():"Uncategorized";var a=n.filter(function(x){return x!==UNCAT});a.push(UNCAT);HEADS=a}
 function hd(i){return HEADS.indexOf(i.heading)>-1?i.heading:UNCAT}
-var cmod=document.getElementById("cmodal"),cbtn=document.getElementById("cbtn"),cmlist=document.getElementById("cmlist"),cmnote=document.getElementById("cmnote"),cmnew=document.getElementById("cmnew"),cmBusy=false,cmDel=null,cmReturn=null;
+var cmod=document.getElementById("cmodal"),cbtn=document.getElementById("cbtn"),cmlist=document.getElementById("cmlist"),cmnote=document.getElementById("cmnote"),cmnew=document.getElementById("cmnew"),cmBusy=false,cmDel=null,cmReturn=null,cmDrag=null;
 function catRef(){var d=dbRef();return d?d.collection("settings").doc("categories"):null}
 function validNames(a){return Array.isArray(a)&&a.length>0&&a.every(function(x){return typeof x==="string"&&x.trim()})}
 function setNote(t){cmnote.textContent=t||""}
@@ -254,6 +259,19 @@ function cmBuild(){
   var dl=el("button","cmb","Delete");dl.type="button";dl.setAttribute("aria-label","Delete "+h);
   if(HEADS.length<2)dl.disabled=true;
   dl.addEventListener("click",function(){cmDel=cmDel===h?null:h;cmBuild();if(cmDel){var s=cmlist.querySelector(".cmdel select");if(s)s.focus()}});
+  if(h!==UNCAT){
+   var hd2=el("button","cmh");hd2.type="button";hd2.setAttribute("aria-label","Reorder "+h+". Drag, or press Alt and the up or down arrow.");
+   hd2.appendChild(svg('<circle cx="9" cy="6" r="1.2"/><circle cx="15" cy="6" r="1.2"/><circle cx="9" cy="12" r="1.2"/><circle cx="15" cy="12" r="1.2"/><circle cx="9" cy="18" r="1.2"/><circle cx="15" cy="18" r="1.2"/>',16));
+   hd2.addEventListener("mousedown",function(){li.draggable=true});
+   hd2.addEventListener("mouseup",function(){li.draggable=false});
+   hd2.addEventListener("keydown",function(e){cmKey(e,h)});
+   inp.addEventListener("keydown",function(e){cmKey(e,h)});
+   li.addEventListener("dragstart",function(e){cmDrag=h;li.classList.add("cmdrag");try{e.dataTransfer.setData("text/plain",h);e.dataTransfer.effectAllowed="move"}catch(x){}});
+   li.addEventListener("dragend",function(){cmDrag=null;li.draggable=false;li.classList.remove("cmdrag");cmClearOver()});
+   li.insertBefore(hd2,null);li.hdl=hd2}
+  li.setAttribute("data-cat",h);
+  li.addEventListener("dragover",function(e){if(cmDrag&&cmDrag!==h){e.preventDefault();cmClearOver();li.classList.add("cmover")}});
+  li.addEventListener("drop",function(e){if(!cmDrag)return;e.preventDefault();var f=cmDrag;cmDrag=null;cmClearOver();cmReorder(f,h)});
   li.appendChild(inp);li.appendChild(sv);if(h!==UNCAT)li.appendChild(dl);
   if(cmDel===h){
    var box=el("div","cmdel"),n=countIn(h);
@@ -266,6 +284,23 @@ function cmBuild(){
    no.addEventListener("click",function(){cmDel=null;cmBuild()});
    box.appendChild(sel);box.appendChild(go);box.appendChild(no);li.appendChild(box)}
   cmlist.appendChild(li)})}
+function cmClearOver(){Array.prototype.forEach.call(document.querySelectorAll("#cmlist li.cmover"),function(x){x.classList.remove("cmover")})}
+function cmMovable(){return HEADS.filter(function(x){return x!==UNCAT})}
+function cmApply(list,say,focusName){
+ var p=cmWrite(list.concat([UNCAT]),[]);
+ if(p&&p.then)p.then(function(){if(say)setNote(say);if(focusName){var li=cmlist.querySelector('li[data-cat="'+focusName.replace(/"/g,'\\"')+'"] .cmh');if(li)li.focus()}})}
+function cmReorder(from,to){
+ var m=cmMovable(),a=m.indexOf(from);if(a<0)return;
+ var b=to===UNCAT?m.length-1:m.indexOf(to);if(b<0||a===b)return;
+ m.splice(a,1);m.splice(b,0,from);cmApply(m,"Moved "+from+" to position "+(b+1)+" of "+m.length+".",from)}
+function cmKey(e,h){
+ if(!e.altKey||(e.key!=="ArrowUp"&&e.key!=="ArrowDown"))return;
+ e.preventDefault();var m=cmMovable(),a=m.indexOf(h),b=a+(e.key==="ArrowUp"?-1:1);
+ if(a<0||b<0||b>=m.length){setNote(h+" is already at the "+(b<0?"top":"end")+".");return}
+ m.splice(a,1);m.splice(b,0,h);cmApply(m,"Moved "+h+" to position "+(b+1)+" of "+m.length+".",h)}
+function cmSortAZ(){
+ var m=cmMovable().sort(function(x,y){return x.localeCompare(y,undefined,{sensitivity:"base"})});
+ cmApply(m,"Sorted A to Z.",null)}
 function cmCheck(name,except){
  var t=String(name||"").trim();
  if(!t){setNote("The name cannot be empty.");return null}
@@ -295,7 +330,7 @@ async function cmWrite(newNames,rowChanges,newUncat){
  cmBusy=false}
 function cmAdd(){
  var t=cmCheck(cmnew.value,null);if(!t)return;
- setNote("");cmWrite(HEADS.concat([t]),[]).then(function(){if(!cmnote.textContent||cmnote.textContent==="Saved."){cmnew.value=""}})}
+ setNote("");cmWrite(cmMovable().concat([t,UNCAT]),[]).then(function(){if(!cmnote.textContent||cmnote.textContent==="Saved."){cmnew.value=""}})}
 function cmRename(old,val){
  var t=cmCheck(val,old);if(!t)return;
  if(t===old){setNote("");return}
@@ -317,6 +352,7 @@ function cmClose(){
  if(cmReturn&&cmReturn.focus)cmReturn.focus();else cbtn.focus()}
 cbtn.addEventListener("click",function(e){e.stopPropagation();cmOpen()});
 document.getElementById("cmclose").addEventListener("click",cmClose);
+document.getElementById("cmsort").addEventListener("click",cmSortAZ);
 document.getElementById("cmaddbtn").addEventListener("click",cmAdd);
 cmnew.addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();cmAdd()}});
 cmod.addEventListener("mousedown",function(e){if(e.target===cmod)cmClose()});
