@@ -12,6 +12,11 @@ This works in Claude Code only: the *Code* tab in the Claude desktop app, or Cla
 
 Open the Claude desktop app, click the Code icon (`</>`) at the top left (not the chat bubble), click *New*, and send:
 
+| 1. Click Code | 2. Click New |
+|---|---|
+| <img src="docs/step1-code.png" alt="The Code icon at the top left of the Claude desktop app" width="360"> | <img src="docs/step2-new.png" alt="The New button under it" width="360"> |
+
+
 ```
 Install the skill at https://github.com/kgsubs/artifacts-directory
 ```
