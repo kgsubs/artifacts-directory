@@ -28,13 +28,24 @@ Check these before you install. If one is missing, the skill will not work.
 
 4. At least one cloud environment on your account. Without one, the daily run starts but cannot see your artifacts. Most personal accounts have one called "Default". If you are not sure, the skill checks for you when you turn the refresh on.
 
-**On a Team or Enterprise plan, an Owner must have these turned on** (they usually are)
+**On a Team or Enterprise plan:** your organization's Owner needs the settings in the next section turned on.
 
-5. Artifacts: https://claude.ai/admin-settings/artifacts
-6. Remote sessions and scheduled tasks, for the daily refresh: https://claude.ai/admin-settings/claude-code
-7. The organization must not use customer-managed encryption keys (CMEK), a HIPAA-ready setup, or zero data retention. Artifacts are turned off under those.
+## For organization Owners (Team and Enterprise)
 
-Optional for Owners: turning on *Quick setup* for Claude Code on the web gives new members a cloud environment automatically, which covers item 4.
+Turn these on once, for the whole organization. Each one says what breaks without it.
+
+| Setting | Where | Needed for | Without it |
+|---|---|---|---|
+| Artifacts | https://claude.ai/admin-settings/artifacts | Everything | Claude Code has no Artifact tools, so the skill cannot build or read the page |
+| Remote sessions | https://claude.ai/admin-settings/claude-code | Daily refresh | Cloud runs cannot start |
+| Scheduled tasks | Organization settings > Capabilities > Remote sessions | Daily refresh | The daily task never fires |
+| Quick setup (Claude Code on the web) | https://claude.ai/admin-settings/claude-code | Daily refresh | Members get no cloud environment, so the daily run starts but has no Artifact tools |
+
+Also:
+
+- **Enterprise with custom roles:** members' roles need the Artifacts permission, plus the scheduled tasks and cloud sessions permissions for the daily refresh (Organization settings > Roles).
+- **Not supported:** organizations using customer-managed encryption keys (CMEK), a HIPAA-ready setup, or zero data retention. Artifacts are turned off under those.
+- **Not needed:** external sharing, design systems and artifact connectors can stay off. The page is never shared.
 
 ## Install
 
@@ -86,9 +97,9 @@ refresh my artifacts directory
 ## If something goes wrong
 
 - **The Claude desktop app says "Folder not found" before you can send a message.** That is the app's own check on the folder the chat opens in, not this skill. Click *Choose folder*, pick any folder that exists, and send again.
-- **Claude says it has no Artifact tools.** Check items 1 to 3 and 5 under What you need.
+- **Claude says it has no Artifact tools.** Check items 1 to 3 under What you need, and the Artifacts setting under For organization Owners.
 - **The daily refresh runs but says it has no Artifact tools.** Your account has no cloud environment (item 4). Create one in Claude Code on the web at https://claude.ai/code, or ask your Owner to turn on Quick setup, then turn the refresh on again.
-- **The daily refresh never runs.** On Team or Enterprise, check item 6.
+- **The daily refresh never runs.** On Team or Enterprise, check Remote sessions and Scheduled tasks under For organization Owners.
 - **An artifact shared with your whole organization is missing.** Open it once in Claude, then refresh.
 - **Shared artifacts show no edit date.** Claude does not give tools that date, so the page leaves it blank.
 
