@@ -196,7 +196,7 @@ function render(){
     li.draggable=true;
     li.addEventListener("dragstart",function(e){dragId=i._id;li.classList.add("dragging");try{e.dataTransfer.setData("text/plain",i._id);e.dataTransfer.effectAllowed="move"}catch(x){}});
     li.addEventListener("dragend",function(){dragId=null;li.classList.remove("dragging");clearOver()});
-    var mb=el("button","mv","Move to");mb.type="button";mb.setAttribute("aria-haspopup","menu");mb.setAttribute("aria-expanded","false");mb.setAttribute("aria-label","Move "+(i.title||i.name||"item")+" to another category");
+    var mb=el("button","mv","\u22EF");mb.type="button";mb.setAttribute("aria-haspopup","menu");mb.setAttribute("aria-expanded","false");mb.setAttribute("aria-label","Move "+(i.title||i.name||"item")+" to another category");
     mb.addEventListener("click",function(e){e.stopPropagation();toggleMove(li,mb,i)});
     li.appendChild(mb)}
    ul.appendChild(li)});
