@@ -8,17 +8,19 @@ Claude's Artifacts gallery is one long list. This skill builds you a page that l
 
 ## Install
 
-Open Claude Code and send:
+This works in Claude Code only: the *Code* tab in the Claude desktop app, or Claude Code in a terminal. A regular Claude chat cannot install it.
+
+Open the Claude desktop app, click the *Code* tab (not a regular chat), and send:
 
 ```
 Install the skill at https://github.com/kgsubs/artifacts-directory
 ```
 
-Say yes if Claude asks for permission. Then start a new chat.
+Say yes if Claude asks for permission. Then start a new session in the *Code* tab.
 
 ## Use it
 
-In a new chat, send:
+In a new session in the *Code* tab, send:
 
 ```
 artifacts directory
@@ -116,7 +118,7 @@ Also:
 1. Install into the user's skills folder: `~/.claude/skills/artifacts-directory` (Windows: `%USERPROFILE%\.claude\skills\artifacts-directory`).
 2. If that folder is already a git clone of this repo, run `git pull` in it. If it exists but is not a clone, rename it to `artifacts-directory.old` first.
 3. Otherwise run `git clone https://github.com/kgsubs/artifacts-directory` into that path. If git is not installed, download https://github.com/kgsubs/artifacts-directory/archive/refs/heads/main.zip and put the files from its `artifacts-directory-main` folder there.
-4. Check that `SKILL.md` and `template.html` are in the folder. Tell the user to start a new chat and send "artifacts directory".
+4. Check that `SKILL.md` and `template.html` are in the folder. Tell the user to start a new Claude Code session (the *Code* tab in the desktop app) and send "artifacts directory".
 
 ## For developers
 
