@@ -91,7 +91,7 @@ To create it, use the /schedule skill (cloud scheduled tasks) or the RemoteTrigg
 
 a. Call RemoteTrigger `{action:"list"}`. If a task named "Artifacts Directory refresh" already exists, create nothing; give the person its link and stop.
 b. Otherwise ask which time of day they want (default 6am in their local time) and convert it to UTC for a daily cron.
-c. Create one task with: name "Artifacts Directory refresh"; the daily cron from step b; model claude-sonnet-5-5; the person's default cloud environment; sources `[{git_repository:{url:"https://github.com/kgsubs/artifacts-directory"}}]`; allowed_tools `["Read","Glob","Grep","Artifact","ArtifactData","ToolSearch"]`; clear_mcp_connections true; and this prompt, verbatim:
+c. Create one task with: name "Artifacts Directory refresh"; the daily cron from step b; model claude-sonnet-5-5; the person's default cloud environment; sources `[{git_repository:{url:"https://github.com/kgsubs/artifacts-directory"}}]`; allowed_tools `["Bash","Read","Glob","Grep","Artifact","ArtifactData","ToolSearch"]`; clear_mcp_connections true; and this prompt, verbatim:
 
 ```
 Refresh my Artifacts Directory. Follow SKILL.md in this repository, later-run path only (step 6): find my directory page by its artifacts-directory marker, update its rows, never create a new page, never ask questions, never share, pin or send anything. ArtifactData may be deferred: load it with ToolSearch. If no directory page with the marker exists, stop and say so.
