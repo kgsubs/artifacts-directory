@@ -4,6 +4,8 @@ One private page that lists all your Claude Artifacts, sorted into categories yo
 
 Claude's Artifacts gallery is one long list. This skill builds you a page that looks like the gallery, but with every artifact filed under a heading you choose, plus search, filters and sorting. It lives on your own Claude account and only you can see it.
 
+![Artifacts Directory, with example artifacts sorted into Product, Research, Marketing and Operations](docs/screenshot.png)
+
 ## What you get
 
 - Every artifact you made, and every artifact shared with you, in one place
