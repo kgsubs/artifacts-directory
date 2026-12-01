@@ -10,17 +10,17 @@ Claude's Artifacts gallery is one long list. This skill builds you a page that l
 
 This works in Claude Code only: the *Code* tab in the Claude desktop app, or Claude Code in a terminal. A regular Claude chat cannot install it.
 
-Open the Claude desktop app, click the *Code* tab (not a regular chat), and send:
+Open the Claude desktop app, click the Code icon (`</>`) at the top left (not the chat bubble), click *New*, and send:
 
 ```
 Install the skill at https://github.com/kgsubs/artifacts-directory
 ```
 
-Say yes if Claude asks for permission. Then start a new session in the *Code* tab.
+Say yes if Claude asks for permission. Then click *New* again to start a fresh session.
 
 ## Use it
 
-In a new session in the *Code* tab, send:
+In that fresh session, send:
 
 ```
 artifacts directory
