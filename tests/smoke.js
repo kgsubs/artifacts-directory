@@ -8,22 +8,27 @@ const root = path.resolve(__dirname, '..');
 let fails = 0;
 function ok(cond, name) { console.log((cond ? 'PASS ' : 'FAIL ') + name); if (!cond) fails++; }
 
-async function openPage(browser, scheme) {
-  const ctx = await browser.newContext({ colorScheme: scheme, viewport: { width: 1000, height: 900 } });
+async function openPage(browser, scheme, opts, width) {
+  const ctx = await browser.newContext({ colorScheme: scheme, viewport: { width: width || 1000, height: 900 } });
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
+  await page.addInitScript((o) => { window.__stubOpts = o; }, opts || {});
   await page.addInitScript({ path: path.join(root, 'tests', 'stub.js') });
   await page.goto('file://' + path.join(root, 'template.html'));
-  await page.waitForSelector('section h2');
-  return { page, errors, ctx };
+  let rows = true;
+  if (!(opts && opts.noRows)) rows = await page.waitForSelector('section h2', { timeout: 4000 }).then(() => true, () => false);
+  else await page.waitForTimeout(700);
+  return { page, errors, ctx, rows };
 }
 const heads = (page) => page.$$eval('section h2', (a) => a.map((x) => x.textContent.trim()));
 const titles = (page, sec) => page.$$eval('section', (ss, s) => { const x = ss.find((y) => y.querySelector('h2').textContent.trim().startsWith(s)); return x ? Array.from(x.querySelectorAll('.ttl')).map((t) => t.textContent) : []; }, sec);
 
 (async () => {
   const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined });
-  const { page, errors } = await openPage(browser, 'light');
+  const { page, errors, rows } = await openPage(browser, 'light');
+  ok(rows, 'rows render on load');
+  if (!rows) { await browser.close(); console.log(fails + ' FAILED'); process.exit(1); }
 
   ok(errors.length === 0, 'no page errors on load');
   ok(await page.$eval('#cmodal', (e) => e.hidden && getComputedStyle(e).display === 'none'), 'category modal hidden on load');
@@ -53,6 +58,11 @@ const titles = (page, sec) => page.$$eval('section', (ss, s) => { const x = ss.f
   // category filter
   await page.click('#fbtn');
   ok(await page.$eval('#fmenu', (e) => !e.hidden), 'filter button opens its menu');
+  ok(await page.evaluate(() => document.activeElement.closest('#fmenu') !== null), 'focus moves into the category filter menu');
+  await page.keyboard.press('ArrowDown');
+  ok(await page.evaluate(() => document.activeElement.textContent === 'Website'), 'ArrowDown moves between filter menu items');
+  await page.keyboard.press('ArrowUp');
+  ok(await page.evaluate(() => document.activeElement.textContent === 'All categories'), 'ArrowUp moves up in the filter menu');
   await page.click('#fmenu button:has-text("Website")');
   ok((await heads(page)).length === 1, 'category filter shows one section');
   await page.click('#fbtn'); await page.click('#fmenu button:has-text("All categories")');
@@ -60,6 +70,8 @@ const titles = (page, sec) => page.$$eval('section', (ss, s) => { const x = ss.f
   // sort
   await page.click('#obtn');
   ok(await page.$eval('#omenu', (e) => !e.hidden), 'sort button opens its menu');
+  await page.keyboard.press('ArrowDown');
+  ok(await page.evaluate(() => document.activeElement.closest('#omenu') !== null && document.activeElement.textContent !== 'Date newest first'), 'arrows move in the sort menu');
   await page.click('#omenu button:has-text("Name Z to A")');
   ok((await titles(page, 'OPERATIONS')).join() === 'Team wiki,Launch plan', 'sort name Z to A inside a section (tools first)');
   await page.click('#obtn'); await page.click('#omenu button:has-text("Name A to Z")');
@@ -71,6 +83,8 @@ const titles = (page, sec) => page.$$eval('section', (ss, s) => { const x = ss.f
   // author filter
   await page.click('#abtn');
   ok(await page.$eval('#amenu', (e) => !e.hidden), 'author button opens its menu');
+  await page.keyboard.press('ArrowDown');
+  ok(await page.evaluate(() => document.activeElement.closest('#amenu') !== null), 'arrows move in the author menu');
   const authors = await page.$$eval('#amenu button', (a) => a.map((x) => x.textContent));
   ok(authors.includes('Sam') && authors.includes('Test Person'), 'author menu lists by-names and the signed-in person: ' + authors.join(', '));
   await page.click('#amenu button:has-text("Sam")');
@@ -89,7 +103,14 @@ const titles = (page, sec) => page.$$eval('section', (ss, s) => { const x = ss.f
   // Move to
   await page.click('li:has-text("Zebra script") .mv');
   ok(await page.$('.mmenu') !== null, 'Move to opens its menu');
+  ok(await page.evaluate(() => !!document.activeElement.closest('.mmenu')), 'focus moves into the Move to menu');
+  await page.keyboard.press('ArrowDown');
+  ok(await page.evaluate(() => document.activeElement.textContent === 'Marketing'), 'ArrowDown moves between Move to items');
+  await page.keyboard.press('ArrowUp');
+  ok(await page.evaluate(() => document.activeElement.textContent === 'Website'), 'ArrowUp moves back');
   await page.click('.mmenu button:has-text("Security")');
+  await page.waitForTimeout(200);
+  ok(await page.evaluate(() => document.activeElement.classList.contains('mv') && /Zebra script/.test(document.activeElement.getAttribute('aria-label'))), 'focus returns to the row menu button after Move to');
   ok((await titles(page, 'SECURITY')).join() === 'Zebra script', 'Move to moves the row');
   ok(await page.evaluate(() => window.__db.items.a3.movedByUser === true && window.__db.items.a3.heading === 'Security'), 'move saved movedByUser and heading');
 
@@ -117,6 +138,11 @@ const titles = (page, sec) => page.$$eval('section', (ss, s) => { const x = ss.f
   ok((await page.$$eval('#cmlist .cmh', (x) => x.length)) === 6, 'every other category has a drag handle');
   await page.fill('#cmnew', 'research'); await page.click('#cmaddbtn');
   ok((await page.textContent('#cmnote')).includes('already exists'), 'duplicate name refused');
+  for (const bad of ['All categories', 'all AUTHORS']) {
+    await page.fill('#cmnew', bad); await page.click('#cmaddbtn');
+    ok((await page.textContent('#cmnote')).includes('reserved') && !(await page.evaluate(() => window.__db.settings.categories.names.some((n) => /^all (categories|authors)$/i.test(n)))), 'category named "' + bad + '" is rejected');
+  }
+  await page.fill('#cmnew', '');
   // rename Research -> Studies
   const idx = (await page.$$eval('#cmlist input', (a) => a.map((x) => x.value))).indexOf('Research');
   await page.fill('#cmname' + idx, 'Studies');
@@ -181,6 +207,77 @@ const titles = (page, sec) => page.$$eval('section', (ss, s) => { const x = ss.f
 
   ok(errors.length === 0, 'no page errors after all actions' + (errors.length ? ': ' + errors.join('; ') : ''));
 
+  // rename failure: row update refused, list unchanged
+  {
+    const t = await openPage(browser, 'light');
+    await t.page.click('#cbtn');
+    await t.page.evaluate(() => { window.__failUpdate = 'a1'; });
+    const before2 = await t.page.evaluate(() => window.__db.settings.categories.names.join());
+    const oi = (await t.page.$$eval('#cmlist input', (a) => a.map((x) => x.value))).indexOf('Operations');
+    await t.page.fill('#cmname' + oi, 'Ops');
+    await t.page.click('#cmlist li:nth-child(' + (oi + 1) + ') .cmb:has-text("Save")');
+    await t.page.waitForFunction(() => document.getElementById('cmnote').textContent.includes('refused'));
+    ok(await t.page.evaluate((b) => window.__db.settings.categories.names.join() === b, before2), 'failed row update leaves the category list unchanged');
+    ok((await t.page.textContent('#cmnote')).includes('Nothing was changed'), 'failed row update shows a message');
+    await t.ctx.close();
+  }
+
+  // 0 rows
+  {
+    const t = await openPage(browser, 'light', { empty: true, noRows: true });
+    ok(t.errors.length === 0, 'empty database: no page errors');
+    ok((await t.page.textContent('#state')).includes('No items yet') && (await t.page.$eval('#state', (e) => !e.hidden)), 'empty database shows the empty state');
+    await t.ctx.close();
+  }
+  // cached empty snapshot first, then real data
+  {
+    const t = await openPage(browser, 'light', { cacheFirst: true, noRows: true });
+    ok(!(await t.page.textContent('#state')).includes('No items yet'), 'cached empty snapshot does not show No items yet');
+    await t.page.waitForSelector('section h2', { timeout: 3000 });
+    ok(true, 'definitive snapshot after a cached one renders rows');
+    await t.ctx.close();
+  }
+  // db unavailable
+  {
+    const t = await openPage(browser, 'light', { noDb: true, noRows: true });
+    ok((await t.page.textContent('#state')).includes('not available'), 'db unavailable shows a message');
+    ok(t.errors.length === 0, 'db unavailable: no page errors');
+    await t.ctx.close();
+  }
+  // unavailable error then one resubscribe
+  {
+    const t = await openPage(browser, 'light', { itemsError: 'unavailable', errorTimes: 1, noRows: true });
+    await t.page.waitForSelector('section h2', { timeout: 5000 }).then(() => ok(true, 'unavailable error: resubscribed once and rows loaded'), () => ok(false, 'unavailable error: resubscribed once and rows loaded'));
+    await t.ctx.close();
+  }
+  // terminal error is visible
+  {
+    const t = await openPage(browser, 'light', { itemsError: 'revoked', errorTimes: 5, noRows: true });
+    ok((await t.page.textContent('#state')).includes('could not be loaded') && (await t.page.$eval('#state', (e) => !e.hidden)), 'terminal error shows a visible message');
+    await t.ctx.close();
+  }
+  // XSS title
+  {
+    const t = await openPage(browser, 'light', { title: '<img src=x onerror=alert(1)>' });
+    let dialog = false; t.page.on('dialog', (d) => { dialog = true; d.dismiss(); });
+    await t.page.waitForTimeout(300);
+    ok((await t.page.$$eval('.ttl', (a) => a.map((x) => x.textContent))).includes('<img src=x onerror=alert(1)>') && (await t.page.$$('.ttl img')).length === 0 && !dialog, 'XSS title is rendered as text');
+    await t.ctx.close();
+  }
+  // 375px
+  {
+    const t = await openPage(browser, 'light', {}, 375);
+    ok(await t.page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), '375px: no sideways scroll');
+    for (const [b, m] of [['#fbtn', '#fmenu'], ['#obtn', '#omenu'], ['#abtn', '#amenu']]) {
+      await t.page.click(b);
+      const r = await t.page.evaluate(([bb, mm]) => ({ tb: document.querySelector(bb).getBoundingClientRect().bottom, mt: document.querySelector(mm).getBoundingClientRect().top, ml: document.querySelector(mm).getBoundingClientRect().left, mr: document.querySelector(mm).getBoundingClientRect().right }), [b, m]);
+      ok(r.mt >= r.tb && r.ml >= 0 && r.mr <= 375, '375px: ' + m + ' opens below its toolbar button (' + Math.round(r.mt) + ' >= ' + Math.round(r.tb) + ')');
+      await t.page.keyboard.press('Escape');
+    }
+    ok(await t.page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), '375px: no sideways scroll with menus used');
+    await t.ctx.close();
+  }
+
   // themes
   for (const scheme of ['light', 'dark']) {
     const t = await openPage(browser, scheme);
@@ -193,4 +290,4 @@ const titles = (page, sec) => page.$$eval('section', (ss, s) => { const x = ss.f
   await browser.close();
   console.log(fails ? fails + ' FAILED' : 'ALL PASSED');
   process.exit(fails ? 1 : 0);
-})().catch((e) => { console.error(e); process.exit(1); });
+})().catch((e) => { console.log('FAIL test run crashed: ' + e.message); console.error(e); process.exit(1); });

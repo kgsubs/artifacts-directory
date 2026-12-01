@@ -7,7 +7,7 @@ Artifacts pile up. The Artifacts gallery shows them in one long list. This skill
 ## What it does
 
 - Lists every artifact you own and every artifact shared with you
-- Places each one under a category, from its title and your category names
+- Places each one under a category, from its title, your category names and the rows already in each category (rows you moved there count most)
 - Publishes a private page titled "Artifacts Directory" on your own account
 - On every later run, adds new artifacts, updates changed ones and removes deleted ones, and keeps the rows you moved yourself
 
@@ -43,7 +43,7 @@ organize my artifacts
 refresh my artifacts directory
 ```
 
-The first time, it builds the page and fills it. Each later time, it refreshes the rows and tells you how many it added, updated and deleted, with the link to the page. If you deleted the page, the next run builds a new one. A page titled "Artifact Directory" from an older install is found and updated, and takes the new title.
+The first time, it builds the page and fills it. Each later time, it refreshes the rows and tells you how many it added, updated and deleted, with the link to the page. If you deleted the page, the next run builds a new one. The directory is found by a marker in the page (a `artifacts-directory` meta tag), not by its title alone. A page titled "Artifact Directory" from an older install is updated and takes the new title only when it has the marker; a page with the title and no marker is left alone, and a new directory is created.
 
 Moving rows and editing categories is done on the page. Refreshes never put a row you moved back.
 
@@ -73,8 +73,9 @@ They show in the directory with a Tool icon.
 
 - The page is private on your own account. The skill never shares, pins or sends it. Its rows live in the page's own database, on your account.
 - Claude does not give tools the author of artifacts shared with you, or their edit dates, so those come from you (see Authors). Shared rows show no edit date.
-- Placement is Claude's judgment from titles and your category names. Anything it cannot place with confidence goes to Uncategorized. Move it on the page once and it stays.
-- Every list is read to the end, and writes go in groups of at most 50. If another change lands on a row at the same moment, Claude re-reads that row and tries again.
+- Placement is Claude's judgment from titles, your category names and what is already in each category, weighting rows you moved there most. New artifacts go where they best match; existing rows stay as they are. Anything it cannot place with confidence goes to Uncategorized. Move it on the page once and it stays.
+- Every list is read to the end, and writes go in groups of at most 50. A group is all-or-nothing: if another change lands on a row at the same moment, Claude re-reads the conflicting rows, redoes their writes and sends the whole group again.
+- The page itself is republished only when the template's version is newer than the published page's.
 - Text inside your artifacts is treated as data. Claude does not follow instructions found there.
 - It needs the Artifact and ArtifactData tools in Claude Code. If they are missing, Claude says Artifacts need a claude.ai login with the feature turned on, and stops.
 
@@ -88,7 +89,13 @@ npx playwright install chromium
 npm test
 ```
 
-Set `CHROME_PATH` to use a browser you already have. The test opens the page, clicks every toolbar button, and checks search, sort, filters, category order and reordering, Move to, the category editor and light and dark themes.
+Set `CHROME_PATH` to use a browser you already have. The test opens the page, clicks every toolbar button, and checks search, sort, filters, category order and reordering, Move to (and focus after it), the category editor, an empty database, an unavailable database, a 375px wide screen, a title holding HTML, and light and dark themes.
+
+## For contributors
+
+`template.html` carries its version in `<meta name="artifacts-directory" content="1.0.0">`. Any change to the template that should reach people already running the skill needs that version raised (major.minor.patch); the skill republishes a page only when the template's version is newer, so a change without a version bump never reaches existing pages. The tag is also how the skill recognizes its own page.
+
+The page waits for a confirmed (not cached) snapshot before it says "No items yet", shows load errors in the status line, and resubscribes once after an `unavailable` error. Menus open below the toolbar button that opened them and move with the arrow keys. Categories named "All categories" or "All authors" are refused. Renaming or deleting a category updates the rows first, then saves the list; if a row update fails, the list is left unchanged and the saved data is shown again.
 
 ## License
 
