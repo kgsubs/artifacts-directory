@@ -13,9 +13,13 @@ Files in this skill folder: `template.html` (the page, no rows). Publish templat
 
 ## Step 0. First check
 
-Before anything else, confirm the Artifact tool and the ArtifactData tool both exist in this session. If either is missing, say: "Artifacts in Claude Code need you signed in with a claude.ai account and the Artifacts feature turned on. This session does not have the Artifact and ArtifactData tools, so I cannot build the directory." Link nothing, invent no URL, and stop.
+Before anything else, confirm the Artifact tool and the ArtifactData tool both exist in this session. ArtifactData may be deferred (listed by name only): load it with ToolSearch, query "select:ArtifactData", before deciding it is missing. If either is missing, say: "Artifacts in Claude Code need you signed in with a claude.ai account and the Artifacts feature turned on. This session does not have the Artifact and ArtifactData tools, so I cannot build the directory." Link nothing, invent no URL, and stop.
 
 Then try one call: Artifact action "list", limit 1. If it fails with a sign-in or access error, give that error text as it is, say who refused it (the Artifact service), and stop.
+
+## Scheduled refresh runs
+
+The daily refresh (see "Daily refresh") runs this skill in the cloud with no person present. When the prompt says "later-run path only", or you are otherwise running unattended, follow steps 0 to 4 and 6 to 8 only, with these changes: never ask a question; never do a first run (step 5), never publish a new page; use no company tools file; take the Artifact tool's text as the only input. If no listed artifact you own has the `artifacts-directory` marker, stop and say so in one line. If a page titled "Artifacts Directory" has no marker, leave it alone and say so in the reply. Republish the page only when template.html's version is newer, as step 6 says. Do not ask about the daily refresh (step 9). The reply is the page link and the one-line counts.
 
 ## Row fields
 
@@ -76,6 +80,26 @@ Collection `items`, doc id = the artifact's id (the last path segment of its URL
 7. Never share, pin or send the page.
 
 8. Reply with the page link and the count per category (the names in the category list), and in one line what was added, updated and deleted.
+
+9. Daily refresh offer. Skip this step on an unattended run. After a successful first run, and on any later run when no refresh task exists yet, ask the person once: "Turn on a daily automatic refresh? It runs in Anthropic's cloud on your own account, uses your Claude usage, and you can turn it off any time at https://claude.ai/code/routines." Check for an existing task first (see "Daily refresh", step a). Only on a yes, create it. On a no, do not ask again in that session.
+
+## Daily refresh
+
+A daily refresh must be a Claude Code cloud scheduled task (formerly "routine") on the person's own claude.ai account. A local `claude -p` run does not get the Artifact and ArtifactData tools; the cloud task does (Artifact loaded, ArtifactData deferred and found with ToolSearch).
+
+To create it, use the /schedule skill (cloud scheduled tasks) or the RemoteTrigger tool directly:
+
+a. Call RemoteTrigger `{action:"list"}`. If a task named "Artifacts Directory refresh" already exists, create nothing; give the person its link and stop.
+b. Otherwise ask which time of day they want (default 6am in their local time) and convert it to UTC for a daily cron.
+c. Create one task with: name "Artifacts Directory refresh"; the daily cron from step b; model claude-sonnet-5-5; the person's default cloud environment; sources `[{git_repository:{url:"https://github.com/kgsubs/artifacts-directory"}}]`; allowed_tools `["Read","Glob","Grep","Artifact","ArtifactData","ToolSearch"]`; clear_mcp_connections true; and this prompt, verbatim:
+
+```
+Refresh my Artifacts Directory. Follow SKILL.md in this repository, later-run path only (step 6): find my directory page by its artifacts-directory marker, update its rows, never create a new page, never ask questions, never share, pin or send anything. ArtifactData may be deferred: load it with ToolSearch. If no directory page with the marker exists, stop and say so.
+```
+
+d. Give the person the link https://claude.ai/code/routines/<id> (the id the create call returned), and say they can turn it off there.
+
+Never create the task without a yes from the person. Saying "refresh my artifacts directory" still refreshes at any time.
 
 ## The by field
 

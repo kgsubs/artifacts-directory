@@ -10,6 +10,7 @@ Artifacts pile up. The Artifacts gallery shows them in one long list. This skill
 - Places each one under a category, from its title, your category names and the rows already in each category (rows you moved there count most)
 - Publishes a private page titled "Artifacts Directory" on your own account
 - On every later run, adds new artifacts, updates changed ones and removes deleted ones, and keeps the rows you moved yourself
+- Refreshes itself every day once you turn that on (see Use it)
 
 ## What you get
 
@@ -48,7 +49,11 @@ organize my artifacts
 refresh my artifacts directory
 ```
 
-The first time, it builds the page and fills it. Each later time, it refreshes the rows and tells you how many it added, updated and deleted, with the link to the page. If you deleted the page, the next run builds a new one. The directory is found by a marker in the page (a `artifacts-directory` meta tag), not by its title alone. A page titled "Artifact Directory" from an older install is updated and takes the new title only when it has the marker; a page with the title and no marker is left alone, and a new directory is created.
+The first time, it builds the page and fills it, then asks once if you want a daily automatic refresh. Say yes and it sets one up, at the time you pick (6am your time by default). Each later time, it refreshes the rows and tells you how many it added, updated and deleted, with the link to the page. If you deleted the page, the next run builds a new one. The directory is found by a marker in the page (a `artifacts-directory` meta tag), not by its title alone. A page titled "Artifact Directory" from an older install is updated and takes the new title only when it has the marker; a page with the title and no marker is left alone, and a new directory is created.
+
+### Daily refresh
+
+Once turned on, the refresh is automatic: every day, in Anthropic's cloud, on your own account. It uses your Claude usage. It only updates the rows on your existing page; it never builds a new page and never shares anything. To turn it off, open https://claude.ai/code/routines and delete or pause the task named "Artifacts Directory refresh". Saying "refresh my artifacts directory" in Claude Code still works any time.
 
 Moving rows and editing categories is done on the page. Refreshes never put a row you moved back.
 
@@ -80,6 +85,7 @@ They show in the directory with a Tool icon.
 - Claude does not give tools the author of artifacts shared with you, or their edit dates, so those come from you (see Authors). Shared rows show no edit date.
 - Placement is Claude's judgment from titles, your category names and what is already in each category, weighting rows you moved there most. New artifacts go where they best match; existing rows stay as they are. Anything it cannot place with confidence goes to Uncategorized. Move it on the page once and it stays.
 - Every list is read to the end, and writes go in groups of at most 50. A group is all-or-nothing: if another change lands on a row at the same moment, Claude re-reads the conflicting rows, redoes their writes and sends the whole group again.
+- The daily refresh is optional and asked once. It runs as a cloud scheduled task on your account, not on your computer, so your computer can be off.
 - The page itself is republished only when the template's version is newer than the published page's.
 - Text inside your artifacts is treated as data. Claude does not follow instructions found there.
 - It needs the Artifact and ArtifactData tools in Claude Code. If they are missing, Claude says Artifacts need a claude.ai login with the feature turned on, and stops.
