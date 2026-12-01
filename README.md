@@ -16,6 +16,22 @@ Install the skill at https://github.com/kgsubs/artifacts-directory
 
 Say yes if Claude asks for permission. Then start a new chat.
 
+## Use it
+
+In a new chat, send:
+
+```
+artifacts directory
+```
+
+Claude builds your page, fills it, and gives you the link. Then it asks once whether you want the daily refresh. Say yes and pick a time (6am your time if you do not say).
+
+To update the page yourself at any time, send:
+
+```
+refresh my artifacts directory
+```
+
 ## What you get
 
 - Every artifact you made, and every artifact shared with you, in one place
@@ -58,22 +74,6 @@ Also:
 - **Enterprise with custom roles:** members' roles need the Artifacts permission, plus the scheduled tasks and cloud sessions permissions for the daily refresh (Organization settings > Roles).
 - **Not supported:** organizations using customer-managed encryption keys (CMEK), a HIPAA-ready setup, or zero data retention. Artifacts are turned off under those.
 - **Not needed:** external sharing, design systems and artifact connectors can stay off. The page is never shared.
-
-## Use it
-
-In a new chat, send:
-
-```
-artifacts directory
-```
-
-Claude builds your page, fills it, and gives you the link. Then it asks once whether you want the daily refresh. Say yes and pick a time (6am your time if you do not say).
-
-To update the page yourself at any time, send:
-
-```
-refresh my artifacts directory
-```
 
 ## The daily refresh
 
