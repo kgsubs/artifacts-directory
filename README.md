@@ -83,6 +83,8 @@ They show in the directory with a Tool icon.
 
 - The page is private on your own account. The skill never shares, pins or sends it. Its rows live in the page's own database, on your account.
 - Claude does not give tools the author of artifacts shared with you, or their edit dates, so those come from you (see Authors). Shared rows show no edit date.
+- Artifacts shared with your whole organization may not be listed until you have opened them once in Claude.
+- Plans: artifacts and the daily refresh need a paid claude.ai plan (Pro, Max, Ultra, Team or Enterprise). On Team and Enterprise, an Owner must turn on scheduled tasks at Organization settings > Capabilities > Remote sessions for the daily refresh to work.
 - Placement is Claude's judgment from titles, your category names and what is already in each category, weighting rows you moved there most. New artifacts go where they best match; existing rows stay as they are. Anything it cannot place with confidence goes to Uncategorized. Move it on the page once and it stays.
 - Every list is read to the end, and writes go in groups of at most 50. A group is all-or-nothing: if another change lands on a row at the same moment, Claude re-reads the conflicting rows, redoes their writes and sends the whole group again.
 - The daily refresh is optional and asked once. It runs as a cloud scheduled task on your account, not on your computer, so your computer can be off.

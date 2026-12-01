@@ -67,7 +67,7 @@ Collection `items`, doc id = the artifact's id (the last path segment of its URL
 
 5. First run. Publish the template privately: Artifact tool, file_path = this folder's template.html, icon "folder", description "A private, sorted directory of my Claude Artifacts.", capabilities {"db": {}, "user": {"scopes": ["profile"]}}. Do not pass share or pin options. Keep the url from the result. Then write all rows with ArtifactData "batch" (op "set", collection "items", at most 50 per call).
 
-6. Later runs. Use the rows read in step 4 (read them there if you have not). Compare with the fresh list by doc id:
+6. Later runs. Use the rows read in step 4 (read them there if you have not). Compare every row with the fresh list by doc id, using a script over the saved rows, never a sample or the most recent rows only:
    - listed but no row: set it (new, placed under a heading)
    - row exists and title, url, last_updated, kind or shared differ: update it, pinned with if_version
    - row exists and movedByUser is true: never place it again; keep its heading, and update only title, url, last_updated, kind and shared when they differ. Exception: when its heading is no longer in the category list, move it to the `uncat` name
